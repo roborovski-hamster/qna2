@@ -1,12 +1,12 @@
 import { safeImageUrl } from "./utils.js";
 
-// 원문을 유지하고 선택된 줄 앞에만 강조 표시 추가
+// 원문을 유지하고 선택된 줄만 볼드 처리
 function highlightAnswer(answer, highlights = []) {
   const original = String(answer || "");
   if (!Array.isArray(highlights) || !highlights.length) return original;
   return original.split(/(\r?\n)/).map((part, i) =>
     i % 2 === 0 && part.trim() && highlights.includes(i / 2 + 1)
-      ? `👉 ${part}` : part
+      ? `**${part}**` : part
   ).join("");
 }
 
