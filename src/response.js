@@ -11,14 +11,23 @@ function highlightAnswer(answer, highlights = []) {
 }
 
 // 카카오 답변 형식 생성
-export function createResponse2(category, row) {
+export function createResponse2(category, row, env) {
 
   // 적절한 FAQ가 없는 경우
   if (!row) {
 
-    return createResponse(
-      `${category ? `[${category}]\n` : ""}해당 질문에 대한 답변을 찾을 수 없습니다.\n\n질문을 구체적으로 입력하거나 선택한 카테고리를 확인해 주세요.`
-    );
+    const text = `${category ? `[${category}]\n\n` : ""}본 챗봇은 자주 묻는 질문(FAQ)을 기반으로 답변을 제공하고 있습니다.\n\n문의하신 내용에 대한 답변을 찾지 못했습니다.`;
+    const faqUrl = safeImageUrl(env?.FAQ_URL);
+    if (!faqUrl) return createResponse(text);
+    return Response.json({
+      version: "2.0",
+      template: {
+        outputs: [{ textCard: {
+          description: text,
+          buttons: [{ action: "webLink", label: "FAQ 바로가기", webLinkUrl: faqUrl }]
+        } }]
+      }
+    });
   }
 
   const outputs = [];

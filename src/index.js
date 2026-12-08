@@ -66,12 +66,12 @@ export default {
           return rememberCategory(clarifyResponse(answer.categories, question), "");
         }
         if (answer.status === "CATEGORY_ONLY") {
-          return rememberCategory(createResponse2(answer.category, null), answer.category);
+          return rememberCategory(createResponse2(answer.category, null, env), answer.category);
         }
         if (answer.status === "NOT_FOUND") {
-          return rememberCategory(createResponse("관련된 안내 정보를 찾을 수 없습니다.\n\n어떤 시설 또는 서비스에 대해 궁금하신가요?"), "");
+          return rememberCategory(createResponse2("", null, env), "");
         }
-        return rememberCategory(createResponse2(answer.row.category, answer.row), answer.row.category);
+        return rememberCategory(createResponse2(answer.row.category, answer.row, env), answer.row.category);
           } catch (error) {
             console.error("FAQ 처리 실패:", error.name);
             return failure();
