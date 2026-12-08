@@ -17,7 +17,7 @@ export async function getAnswer(data, category, question, env) {
     id: index + 1,
     category: String(row.category),
     question: String(row.question || ""),
-    answer: String(row.answer || "")
+    answer: String(row.answer || "").split(/\r?\n/).map((line, i) => `${i + 1}: ${line}`).join("\n")
   }));
 
   console.log("Gemini 검색 시작");
@@ -67,9 +67,10 @@ export async function getAnswer(data, category, question, env) {
                   type: "integer",
                   minimum: 0,
                   maximum: rows.length
-                }
+                },
+                highlight: { type: "array", items: { type: "integer", minimum: 1 }, maxItems: 3 }
               },
-              required: ["status", "id", "categories"]
+              required: ["status", "id", "categories", "highlight"]
             },
 
             thinkingConfig: {
@@ -117,7 +118,7 @@ export async function getAnswer(data, category, question, env) {
     }
 
     // JSON 응답 분석
-    const { status, id, categories } = JSON.parse(text);
+    const { status, id, categories, highlight } = JSON.parse(text);
     if (!Array.isArray(categories) || !Number.isInteger(id)) throw new Error("잘못된 검색 결과");
     if (status === "NOT_FOUND" && id === 0) return { status, row: null };
     if (status === "CLARIFY" && id === 0) {
@@ -127,7 +128,12 @@ export async function getAnswer(data, category, question, env) {
     }
     if (status !== "MATCH" || id < 1 || id > rows.length) throw new Error("잘못된 FAQ 번호");
     console.log("선택된 FAQ 번호:", id);
-    return { status, row: rows[id - 1] };
+    const row = rows[id - 1];
+    const lines = String(row.answer || "").split(/\r?\n/);
+    const validHighlights = Array.isArray(highlight)
+      ? [...new Set(highlight.filter(n => Number.isInteger(n) && n >= 1 && n <= lines.length && lines[n - 1].trim()))].slice(0, 3)
+      : [];
+    return { status, row: { ...row, highlight: validHighlights } };
 
   } catch (error) {
 

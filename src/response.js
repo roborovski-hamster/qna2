@@ -1,5 +1,15 @@
 import { safeImageUrl } from "./utils.js";
 
+// 원문을 유지하고 선택된 줄 앞에만 강조 표시 추가
+function highlightAnswer(answer, highlights = []) {
+  const original = String(answer || "");
+  if (!Array.isArray(highlights) || !highlights.length) return original;
+  return original.split(/(\r?\n)/).map((part, i) =>
+    i % 2 === 0 && part.trim() && highlights.includes(i / 2 + 1)
+      ? `👉 ${part}` : part
+  ).join("");
+}
+
 // 카카오 답변 형식 생성
 export function createResponse2(category, row) {
 
@@ -12,6 +22,7 @@ export function createResponse2(category, row) {
   }
 
   const outputs = [];
+  const answer = highlightAnswer(row.answer, row.highlight);
 
   const imageUrl = safeImageUrl(row.imageUrl);
 
@@ -25,7 +36,7 @@ export function createResponse2(category, row) {
           {
             basicCard: {
               title: `[${row.category}] ${row.question}`,
-              description: String(row.answer || ""),
+              description: answer,
 
               thumbnail: {
                 imageUrl: imageUrl
@@ -49,7 +60,7 @@ export function createResponse2(category, row) {
 
     outputs.push({
       simpleText: {
-        text: `📂 ${row.category}\n📌 ${row.question}\n\n${row.answer}`
+        text: `📂 ${row.category}\n📌 ${row.question}\n\n${answer}`
       }
     });
 
