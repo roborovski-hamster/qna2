@@ -2,3 +2,4 @@ name = 'qna2'
 main = 'src/index.js'
 compatibility_date = '2026-06-08'
 keep_vars = true
+compatibility_flags = ["fetch_redirect_error"]
