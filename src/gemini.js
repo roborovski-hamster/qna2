@@ -73,7 +73,7 @@ export async function getAnswer(data, category, question, env) {
             },
 
             thinkingConfig: {
-              thinkingLevel: 0
+              thinkingLevel: "MINIMAL"
             },
 
             maxOutputTokens: 256
