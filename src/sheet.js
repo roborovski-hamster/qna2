@@ -5,7 +5,7 @@ let sheetCacheTime = 0;
 
 // 구글시트 조회 및 캐시
 // 구글시트 조회 및 2단계 캐시
-export async function getSheetData(env, requestUrl) {
+export async function getSheetData(env, requestUrl, ctx) {
   const cacheDuration = CACHE_DURATION;
 
   if (sheetCache && Date.now() - sheetCacheTime < cacheDuration) {
@@ -64,7 +64,7 @@ export async function getSheetData(env, requestUrl) {
   sheetCacheTime = Date.now();
 
   try {
-    await cache.put(
+    const write = cache.put(
       cacheKey,
       new Response(JSON.stringify({
         data,
@@ -77,7 +77,8 @@ export async function getSheetData(env, requestUrl) {
       })
     );
 
-    console.log("Cloudflare 캐시 저장 완료");
+    if (ctx?.waitUntil) ctx.waitUntil(write.catch(() => console.warn("Cloudflare 캐시 저장 실패")));
+    else await write;
 
   } catch {
     console.warn("Cloudflare 캐시 저장 실패");

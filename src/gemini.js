@@ -13,15 +13,16 @@ export async function getAnswer(data, category, question, env) {
 
   // Gemini에 전달할 FAQ 목록
   // 임시 번호를 부여하므로 구글시트 수정 불필요
-  const faqData = rows.map((row, index) => ({
-    id: index + 1,
-    category: String(row.category),
-    question: String(row.question || ""),
-    answer: String(row.answer || "").split(/\r?\n/).map((line, i) => `${i + 1}: ${line}`).join("\n")
-  }));
-
-  console.log("Gemini 검색 시작");
+  // 모든 카테고리의 질문은 유지하고, 답변은 우선 카테고리만 상세 전달.
+  // 다른 시설의 질문도 검색 가능하도록 제목은 절대 제외하지 않음.
+  const faqData = rows.map((row, index) => {
+    const full = !category || row.category === category;
+    const lines = String(row.answer || "").split(/\r?\n/);
+    return [index + 1, String(row.category), String(row.question || ""),
+      full ? lines.map((line, i) => `${i + 1}: ${line}`).join("\n") : ""];
+  });
   console.log("FAQ 개수:", rows.length);
+  console.log("Gemini 입력 문자수:", JSON.stringify(faqData).length);
 
   try {
 
@@ -119,6 +120,7 @@ export async function getAnswer(data, category, question, env) {
 
     // JSON 응답 분석
     const { status, id, categories, highlight } = JSON.parse(text);
+    console.log("Gemini 결과:", status, id);
     if (!Array.isArray(categories) || !Number.isInteger(id)) throw new Error("잘못된 검색 결과");
     if (status === "NOT_FOUND" && id === 0) return { status, row: null };
     if (status === "CATEGORY_ONLY" && id === 0) {
@@ -135,7 +137,7 @@ export async function getAnswer(data, category, question, env) {
     console.log("선택된 FAQ 번호:", id);
     const row = rows[id - 1];
     const lines = String(row.answer || "").split(/\r?\n/);
-    const validHighlights = Array.isArray(highlight)
+    const validHighlights = (!category || row.category === category) && Array.isArray(highlight)
       ? [...new Set(highlight.filter(n => Number.isInteger(n) && n >= 1 && n <= lines.length && lines[n - 1].trim()))].slice(0, 3)
       : [];
     return { status, row: { ...row, highlight: validHighlights } };

@@ -45,10 +45,11 @@ export default {
           try {
         // FAQ 목록 조회
         const sheetStart = Date.now();
-        const data = await getSheetData(env, request.url);
+        const data = await getSheetData(env, request.url, ctx);
         console.log("Google Sheet 조회 시간:", Date.now() - sheetStart, "ms");
 
         const category = readCategory(body, data);
+        console.log("이전 카테고리:", category || "없음");
 
         // Gemini를 이용한 FAQ 검색
         const geminiStart = Date.now();
@@ -79,7 +80,7 @@ export default {
         const callback = validCallback(body.userRequest?.callbackUrl);
         let timer;
         const result = await Promise.race([work, new Promise(resolve => {
-          timer = setTimeout(() => resolve(null), Math.max(0, 3500 - (Date.now() - started)));
+          timer = setTimeout(() => resolve(null), Math.max(0, 3800 - (Date.now() - started)));
         })]);
         clearTimeout(timer);
         if (result) return result;
@@ -90,13 +91,9 @@ export default {
             const sent = await fetch(callback, {method: "POST", redirect: "error",
               headers: {"Content-Type": "application/json"}, body: await final.text(),
               signal: AbortSignal.timeout(3000)});
-            console.log("Callback HTTP:", sent.status);
-            } catch (error) {
-              console.error("Callback 실패:", {
-                name: error.name,
-                message: error.message
-              });
-            }
+            const result = await sent.json().catch(() => null);
+            console.log("Callback HTTP:", sent.status, "결과:", result?.status || "UNKNOWN");
+          } catch (error) { console.error("Callback 실패:", error.name); }
         })());
         return Response.json({version: "2.0", useCallback: true});
 
@@ -121,7 +118,7 @@ export default {
 
       try {
 
-        const data = await getSheetData(env, request.url);
+        const data = await getSheetData(env, request.url, ctx);
         const html = createHtml(data);
 
         return new Response(html, {
