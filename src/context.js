@@ -1,11 +1,18 @@
 import { normalize } from "./utils.js";
 
-// 공통 컨텍스트만 사용하여 초기화 후 과거 카테고리가 되살아나지 않도록 함
+// 공통 컨텍스트에서 실제 카테고리 값을 읽음
 export function readCategory(body, data) {
-  console.log("컨텍스트 확인:", JSON.stringify(body.contexts));
   const contexts = [body.contexts, body.userRequest?.contexts, body.bot?.contexts, body.action?.contexts].filter(Array.isArray).flat();
-  const common = contexts.find(c => c.name === "faq_context" && (c.lifespan ?? c.lifeSpan ?? 1) > 0 && typeof c.params?.category === "string" && c.params.category.trim());
-  const value = common?.params?.category;
-  if (typeof value !== "string" || !value.trim()) return "";
-  return [...new Set(data.map(row => String(row.category || "")).filter(Boolean))].find(c => normalize(c) === normalize(value)) || "";
+  const categories = [...new Set(data.map(row => String(row.category || "")).filter(Boolean))];
+  for (const context of contexts) {
+    if (context?.name !== "faq_context" || (context.lifespan ?? context.lifeSpan ?? 1) <= 0) continue;
+    const param = context.params?.category;
+    const values = typeof param === "string" ? [param] : [param?.resolvedValue, param?.value];
+    for (const value of values) {
+      if (typeof value !== "string" || !value.trim()) continue;
+      const matched = categories.find(c => normalize(c) === normalize(value));
+      if (matched) return matched;
+    }
+  }
+  return "";
 }
