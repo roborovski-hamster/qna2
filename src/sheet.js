@@ -48,7 +48,7 @@ export async function getSheetData(env, requestUrl) {
   const apiUrl = new URL(env.SHEET_API_URL);
   apiUrl.searchParams.set("token", env.TOKEN);
 
-  const response = await fetch(apiUrl);
+  const response = await fetch(apiUrl, { signal: AbortSignal.timeout(4000) });
 
   if (!response.ok) {
     throw new Error("구글시트 조회 실패");

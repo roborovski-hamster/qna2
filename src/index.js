@@ -7,7 +7,8 @@ import { createHtml } from "./faq.js";
 
 // 메인
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
+    const started = Date.now();
 
     const url = new URL(request.url);
 
@@ -40,6 +41,8 @@ export default {
           );
         }
 
+        const work = (async () => {
+          try {
         // FAQ 목록 조회
         const sheetStart = Date.now();
         const data = await getSheetData(env, request.url);
@@ -68,6 +71,29 @@ export default {
           return rememberCategory(createResponse("관련된 안내 정보를 찾을 수 없습니다.\n\n어떤 시설 또는 서비스에 대해 궁금하신가요?"), "");
         }
         return rememberCategory(createResponse2(answer.row.category, answer.row), answer.row.category);
+          } catch (error) {
+            console.error("FAQ 처리 실패:", error.name);
+            return failure();
+          }
+        })();
+        const callback = validCallback(body.userRequest?.callbackUrl);
+        let timer;
+        const result = await Promise.race([work, new Promise(resolve => {
+          timer = setTimeout(() => resolve(null), Math.max(0, 3500 - (Date.now() - started)));
+        })]);
+        clearTimeout(timer);
+        if (result) return result;
+        if (!callback) return failure();
+        ctx.waitUntil((async () => {
+          try {
+            const final = await work;
+            const sent = await fetch(callback, {method: "POST", redirect: "error",
+              headers: {"Content-Type": "application/json"}, body: await final.text(),
+              signal: AbortSignal.timeout(3000)});
+            console.log("Callback HTTP:", sent.status);
+          } catch (error) { console.error("Callback 실패:", error.name); }
+        })());
+        return Response.json({version: "2.0", useCallback: true});
 
       } catch (error) {
 
@@ -121,3 +147,13 @@ export default {
     }
   }
 };
+
+function failure() {
+  return createResponse("현재 답변 서비스 이용이 원활하지 않습니다.\n잠시 후 다시 이용해 주세요.");
+}
+function validCallback(value) {
+  try {
+    const u = new URL(value);
+    return u.protocol === "https:" && u.hostname === "bot-api.kakao.com" && !u.username && !u.password && !u.port ? u.href : null;
+  } catch { return null; }
+}
