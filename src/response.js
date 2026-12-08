@@ -6,7 +6,7 @@ function highlightAnswer(answer, highlights = []) {
   if (!Array.isArray(highlights) || !highlights.length) return original;
   return original.split(/(\r?\n)/).map((part, i) =>
     i % 2 === 0 && part.trim() && highlights.includes(i / 2 + 1)
-      ? `**${part}**` : part
+      ? `\n━━━━━━━━━━━━\n▣ ${part}\n━━━━━━━━━━━━\n` : part
   ).join("");
 }
 
