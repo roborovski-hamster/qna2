@@ -61,7 +61,7 @@ export async function getAnswer(data, category, question, env) {
             responseJsonSchema: {
               type: "object",
               properties: {
-                status: { type: "string", enum: ["MATCH", "CLARIFY", "NOT_FOUND"] },
+                status: { type: "string", enum: ["MATCH", "CLARIFY", "CATEGORY_ONLY", "NOT_FOUND"] },
                 categories: { type: "array", items: { type: "string" }, maxItems: 10 },
                 id: {
                   type: "integer",
@@ -121,6 +121,11 @@ export async function getAnswer(data, category, question, env) {
     const { status, id, categories, highlight } = JSON.parse(text);
     if (!Array.isArray(categories) || !Number.isInteger(id)) throw new Error("잘못된 검색 결과");
     if (status === "NOT_FOUND" && id === 0) return { status, row: null };
+    if (status === "CATEGORY_ONLY" && id === 0) {
+      const allowed = [...new Set(rows.map(row => String(row.category)))];
+      if (categories.length !== 1 || !allowed.includes(categories[0])) throw new Error("잘못된 카테고리");
+      return { status, category: categories[0] };
+    }
     if (status === "CLARIFY" && id === 0) {
       const allowed = [...new Set(rows.map(row => String(row.category)))];
       const selected = allowed.filter(c => categories.includes(c)).slice(0, 10);

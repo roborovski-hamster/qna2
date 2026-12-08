@@ -1,6 +1,6 @@
 import { safeImageUrl } from "./utils.js";
 
-// 원문을 유지하고 선택된 줄만 볼드 처리
+// 원문을 유지하고 선택된 줄에 체크 표시
 function highlightAnswer(answer, highlights = []) {
   const original = String(answer || "");
   if (!Array.isArray(highlights) || !highlights.length) return original;
@@ -109,6 +109,8 @@ export function clarifyResponse(categories, question) {
 
 export async function rememberCategory(response, category) {
   const payload = await response.json();
-  payload.context = { values: [{ name: "faq_context", lifeSpan: 10, ttl: 600, params: { category: String(category) } }] };
+  payload.context = { values: [category
+    ? { name: "faq_context", lifeSpan: 10, ttl: 600, params: { category: String(category) } }
+    : { name: "faq_context", lifeSpan: 0 }] };
   return Response.json(payload);
 }

@@ -58,9 +58,16 @@ export default {
         console.log("Gemini 검색 시간:", Date.now() - geminiStart, "ms");
 
         // 구글시트 원본 답변 반환
-        if (answer.status === "CLARIFY") return clarifyResponse(answer.categories, question);
-        const response = createResponse2(category, answer.row);
-        return answer.row ? rememberCategory(response, answer.row.category) : response;
+        if (answer.status === "CLARIFY") {
+          return rememberCategory(clarifyResponse(answer.categories, question), "");
+        }
+        if (answer.status === "CATEGORY_ONLY") {
+          return rememberCategory(createResponse2(answer.category, null), answer.category);
+        }
+        if (answer.status === "NOT_FOUND") {
+          return rememberCategory(createResponse("관련된 안내 정보를 찾을 수 없습니다.\n\n어떤 시설 또는 서비스에 대해 궁금하신가요?"), "");
+        }
+        return rememberCategory(createResponse2(answer.row.category, answer.row), answer.row.category);
 
       } catch (error) {
 
