@@ -32,6 +32,8 @@ export function createResponse2(category, row, env) {
 
   const outputs = [];
   const answer = highlightAnswer(row.answer, row.highlight);
+  const intent = row.intent || row.question;
+  const intro = intent ? `${intent}에 대한 질문으로 이해했습니다.` : "";
 
   const imageUrl = safeImageUrl(row.imageUrl);
 
@@ -42,6 +44,7 @@ export function createResponse2(category, row, env) {
       version: "2.0",
       template: {
         outputs: [
+          ...(intro ? [{ simpleText: { text: intro } }] : []),
           {
             basicCard: {
               title: `[${row.category}] ${row.question}`,
@@ -69,7 +72,7 @@ export function createResponse2(category, row, env) {
 
     outputs.push({
       simpleText: {
-        text: `📂 ${row.category}\n📌 ${row.question}\n\n${answer}`
+        text: `${intro ? `${intro}\n\n` : ""}📂 ${row.category}\n📌 ${row.question}\n\n${answer}`
       }
     });
 

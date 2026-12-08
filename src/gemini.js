@@ -1,4 +1,5 @@
 import { GEMINI_MODEL, GEMINI_TIMEOUT } from "./config.js";
+import { containsPersonalInfo } from "./security.js";
 import { SYSTEM_PROMPT } from "./prompt.js";
 
 // Gemini를 이용한 FAQ 답변 검색
@@ -69,9 +70,10 @@ export async function getAnswer(data, category, question, env) {
                   minimum: 0,
                   maximum: rows.length
                 },
+                intent: { type: "string" },
                 highlight: { type: "array", items: { type: "integer", minimum: 1 }, maxItems: 3 }
               },
-              required: ["status", "id", "categories", "highlight"]
+              required: ["status", "id", "categories", "highlight", "intent"]
             },
 
             thinkingConfig: {
@@ -119,7 +121,7 @@ export async function getAnswer(data, category, question, env) {
     }
 
     // JSON 응답 분석
-    const { status, id, categories, highlight } = JSON.parse(text);
+    const { status, id, categories, highlight, intent } = JSON.parse(text);
     console.log("Gemini 결과:", status, id);
     if (!Array.isArray(categories) || !Number.isInteger(id)) throw new Error("잘못된 검색 결과");
     if (status === "NOT_FOUND" && id === 0) return { status, row: null };
@@ -140,7 +142,9 @@ export async function getAnswer(data, category, question, env) {
     const validHighlights = (!category || row.category === category) && Array.isArray(highlight)
       ? [...new Set(highlight.filter(n => Number.isInteger(n) && n >= 1 && n <= lines.length && lines[n - 1].trim()))].slice(0, 3)
       : [];
-    return { status, row: { ...row, highlight: validHighlights } };
+    const cleanIntent = typeof intent === "string" ? intent.trim() : "";
+    const validIntent = cleanIntent && [...cleanIntent].length <= 20 && /^[가-힣a-zA-Z0-9 ()·/]+$/u.test(cleanIntent) && !containsPersonalInfo(cleanIntent) ? cleanIntent : "";
+    return { status, row: { ...row, highlight: validHighlights, intent: validIntent } };
 
   } catch (error) {
 
