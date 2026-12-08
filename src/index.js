@@ -91,7 +91,12 @@ export default {
               headers: {"Content-Type": "application/json"}, body: await final.text(),
               signal: AbortSignal.timeout(3000)});
             console.log("Callback HTTP:", sent.status);
-          } catch (error) { console.error("Callback 실패:", error.name); }
+            } catch (error) {
+              console.error("Callback 실패:", {
+                name: error.name,
+                message: error.message
+              });
+            }
         })());
         return Response.json({version: "2.0", useCallback: true});
 
