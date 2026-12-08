@@ -19,14 +19,14 @@ export async function getAnswer(data, category, question, env) {
     const full = !category || row.category === category;
     const lines = String(row.answer || "").split(/\r?\n/);
     return [index + 1, String(row.category), String(row.question || ""),
-      full ? lines.map((line, i) => `${i + 1}: ${line}`).join("\n") : ""];
+      full ? lines.map((line, i) => line.trim() ? `${i + 1}:${line.trim()}` : "").filter(Boolean).join("\n") : ""];
   });
   console.log("FAQ 개수:", rows.length);
   console.log("Gemini 입력 문자수:", JSON.stringify(faqData).length);
 
   try {
 
-    const response = await fetch(
+    const response = await fetchWithRetry(
       `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
       {
         method: "POST",
@@ -82,7 +82,7 @@ export async function getAnswer(data, category, question, env) {
           }
         }),
 
-        signal: AbortSignal.timeout(GEMINI_TIMEOUT)
+        
       }
     );
 
@@ -150,5 +150,21 @@ export async function getAnswer(data, category, question, env) {
     );
 
     throw error;
+  }
+}
+
+// 503만 1회 재시도. 두 요청과 대기시간을 합쳐 기존 제한시간 적용.
+async function fetchWithRetry(url, options) {
+  const deadline = Date.now() + GEMINI_TIMEOUT;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) throw new Error("Gemini 시간 제한 초과");
+    const response = await fetch(url, {...options, signal: AbortSignal.timeout(remaining)});
+    if (response.status !== 503 || attempt === 1) return response;
+    const delay = 500 + Math.floor(Math.random() * 250);
+    if (deadline - Date.now() < delay + 1000) return response;
+    await response.body?.cancel();
+    console.log("Gemini 503: 재시도 1회");
+    await new Promise(resolve => setTimeout(resolve, delay));
   }
 }
